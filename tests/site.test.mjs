@@ -197,6 +197,25 @@ test("built pages leave the Cloudflare Web Analytics beacon to Cloudflare Pages"
     }
 });
 
+// A linked stylesheet blocks the first paint on an extra request that competes with the preloaded fonts.
+test("pages inline their styles so no stylesheet request blocks the first paint", async () => {
+    const pages = ["index.html", "blog/index.html", "spec-decode/index.html"];
+    for (const page of pages) {
+        const html = await readFile(path.join(DIST, page), "utf8");
+        const head = html.slice(0, html.indexOf("</head>"));
+        assert.doesNotMatch(html, /<link\b[^>]*rel=["']?stylesheet/i, `${page} links a render-blocking stylesheet`);
+
+        const styles = [...head.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((match) => match[1]).join("\n");
+        assert.match(styles, /\.site-shell\b/, `${page} is missing the site styles`);
+
+        const assets = [...styles.matchAll(/url\(["']?([^"')]+)["']?\)/g)].map((match) => match[1]);
+        assert.ok(assets.length > 0, `${page} has no font URLs`);
+        for (const asset of assets) {
+            assert.ok(await resolvesFrom(asset, pageUrl(path.join(DIST, page))), `${page}: ${asset} does not resolve`);
+        }
+    }
+});
+
 test("published posts have canonical URLs and one deterministic social card", async () => {
     const cards = (await readdir(path.join(DIST, "og"))).filter((file) => file.endsWith(".png")).sort();
     assert.deepEqual(cards, PUBLISHED_IDS.map((id) => `${id}.png`).sort());
