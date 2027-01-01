@@ -11,6 +11,8 @@ import mdx from "@astrojs/mdx";
 export default defineConfig({
     site: "https://blog.amandeeps.net",
     trailingSlash: "always",
+    // A linked stylesheet delays the first paint by a request that competes with the preloaded fonts.
+    build: { inlineStylesheets: "always" },
     // Avoid loading the toolbar's audit modules over high-latency preview connections.
     devToolbar: { enabled: false },
     vite: {
